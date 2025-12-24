@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق غسيل السيارات - واجهة واحدة</title>
+    <style>
+        /* أنماط أساسية لتحديد حجم الشاشة والتطبيق */
+        body { margin: 0; padding: 0; background-color: #f4f4f4; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .app-container { max-width: 375px; width: 100%; height: 800px; background-color: white; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); overflow: hidden; position: relative; }
+        .app-screen { width: 100%; height: 100%; position: absolute; top: 0; left: 0; background-color: white; display: none; }
+        
+        /* أنماط مشتركة */
+        header { padding: 15px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+        .back-arrow { font-size: 1.5em; text-decoration: none; color: #333; cursor: pointer; }
+        input[type="text"], input[type="password"], input[type="tel"] { border: 1px solid #ddd; border-radius: 4px; padding: 12px; margin-bottom: 10px; width: 90%; display: block; margin: 10px auto; }
+        .main-button { width: 90%; padding: 15px; background-color: #007BFF; color: white; border: none; border-radius: 6px; cursor: pointer; margin: 10px 5%; font-size: 1.1em; }
+        
+        /* نمط عرض الشاشة النشطة */
+        .app-screen.active { display: block; }
+
+        /* أنماط الأيقونات البديلة (لحل مشكلة عدم ظهور الصور) */
+        .icon-placeholder { width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: bold; color: white; margin-left: 15px; }
+
+        .logo-placeholder { background-color: #1E90FF; width: 100px; height: 100px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 30px; margin: 0 auto 15px; }
+
+        /* أنماط خاصة لخيارات الغسيل */
+        .option { border: 1px solid #ccc; padding: 10px 20px; text-align: right; border-radius: 10px; margin-bottom: 15px; cursor: pointer; display: flex; align-items: center; }
+        .option-text { flex-grow: 1; }
+        /* هذا النمط هو ما يحدد التحديد عندما يتم إضافة الكلاس عبر JS */
+        .option.selected { border: 2px solid #007BFF; background-color: #e9f5ff; }
+
+        /* ألوان الأيقونات */
+        .pressure-icon { background-color: #007BFF; }
+        .waterless-icon { background-color: #28A745; }
+        .steam-icon { background-color: #FFC107; }
+        .provider-icon { background-color: #808080; }
+
+        /* نمط رسالة الخطأ */
+        .error-message { color: red; text-align: center; margin-bottom: 15px; font-size: 0.9em; display: none; padding: 0 5%; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+
+        <div id="login" class="app-screen active"> 
+            <header style="text-align: center; padding-top: 30px; border-bottom: none; display: block;">
+                <div class="logo-placeholder">🚗</div>
+                <h1 style="margin-bottom: 5px; font-size: 1.5em;">خدمة غسيل السيارات</h1>
+            </header>
+            <div style="background-color: #007BFF; color: white; padding: 10px; text-align: center; font-size: 1.2em;">
+                <h2>USER LOGIN</h2>
+            </div>
+            
+            <form id="loginForm" style="padding: 20px 0;">
+                <input type="text" id="username" placeholder="Username or Email">
+                <input type="password" id="password" placeholder="Password">
+                
+                <p id="loginError" class="error-message">الرجاء إدخال اسم المستخدم وكلمة المرور.</p>
+
+                <button type="button" class="main-button" onclick="validateLogin()">LOG IN</button>
+                
+                <div style="text-align: center; margin-top: 20px;">
+                    <a href="#" style="color: #007BFF; text-decoration: none;">Forgot Password?</a>
+                </div>
+            </form>
+        </div>
+
+        <div id="wash-type" class="app-screen">
+            <header>
+                <span class="back-arrow" onclick="showScreen('login')">&larr;</span>
+                <h3 style="margin: 0; flex-grow: 1; text-align: center;">Standard wash</h3>
+                <span></span>
+            </header>
+
+            <main style="padding: 20px;">
+                <h1>Select Wash Type</h1>
+                <p style="color: gray;">Choose your preferred wash type</p>
+
+                <div class="wash-options">
+                    <div class="option selected" data-wash-type="pressure" onclick="selectWashType(this)">
+                        <div class="icon-placeholder pressure-icon">💦</div>
+                        <div class="option-text"><h4>Pressure Wash</h4></div>
+                    </div>
+                    <div class="option" data-wash-type="waterless" onclick="selectWashType(this)">
+                        <div class="icon-placeholder waterless-icon">🧼</div>
+                        <div class="option-text"><h4>Waterless Wash</h4></div>
+                    </div>
+                    <div class="option" data-wash-type="steam" onclick="selectWashType(this)">
+                        <div class="icon-placeholder steam-icon">♨️</div>
+                        <div class="option-text"><h4>Steam Wash</h4></div>
+                    </div>
+                </div>
+            </main>
+
+            <footer style="padding: 20px;">
+                <button class="main-button" onclick="showScreen('address-details')">Continue</button>
+            </footer>
+        </div>
+
+        <div id="address-details" class="app-screen" style="overflow-y: scroll;">
+            <header>
+                <span class="back-arrow" onclick="showScreen('wash-type')">&larr;</span>
+                <h3 style="margin: 0; flex-grow: 1; text-align: center;">Fill Address Details</h3>
+                <span></span>
+            </header>
+
+            <form style="padding: 10px 0;">
+                <input type="text" id="address-name" placeholder="Name">
+                <input type="text" id="address-residence" placeholder="Type of Residence (e.g., Villa)">
+                <input type="tel" id="address-phone" placeholder="Phone Number (+966...)">
+                <input type="text" id="address-nickname" placeholder="Label/Nickname for the Address (e.g., Home)">
+                <input type="text" id="address-street" placeholder="Street or Area Name">
+                <input type="text" id="address-full" placeholder="Full Address Details (Floor, No, etc.)">
+                <input type="text" id="address-notes" placeholder="Additional Notes">
+                <input type="text" id="address-postal" placeholder="Postal Code">
+                
+                <div style="margin-bottom: 20px; padding: 0 5%;">
+                    <input type="checkbox" id="terms">
+                    <label for="terms">I agree with terms and conditions</label>
+                </div>
+
+                <p id="addressError" class="error-message">الرجاء إدخال جميع البيانات المطلوبة للمتابعة.</p>
+
+                <footer style="padding: 0 20px 20px;">
+                    <button type="button" class="main-button" onclick="validateAddressDetails()">CONTINUE</button>
+                </footer>
+            </form>
+        </div>
+
+        <div id="schedule-order" class="app-screen">
+            <header>
+                <span class="back-arrow" onclick="showScreen('address-details')">&larr;</span>
+                <h3 style="margin: 0; flex-grow: 1; text-align: center;">Schedule order</h3>
+                <span></span>
+            </header>
+
+            <main style="padding: 20px;">
+                <section style="margin-bottom: 30px;">
+                    <h4 style="margin-bottom: 5px;">Pick time and location</h4>
+                    <div style="border: 1px solid #ccc; height: 150px; background-color: #e9f5ff; display: flex; align-items: center; justify-content: center; border-radius: 8px;">
+                        <div style="color: #004080; font-size: 1.2em;">📍 Map Location Placeholder</div>
+                    </div>
+                </section>
+            </main>
+
+            <footer style="padding: 20px;">
+                <button class="main-button" onclick="showScreen('service-providers')">Confirm</button>
+            </footer>
+        </div>
+        
+        <div id="service-providers" class="app-screen">
+             <header>
+                <span class="back-arrow" onclick="showScreen('schedule-order')">&larr;</span>
+                <h3 style="margin: 0; flex-grow: 1; text-align: center;">Service Providers</h3>
+                <span style="font-size: 1.2em;">Q &#9776;</span>
+            </header>
+            
+            <main style="padding: 15px;">
+                <div style="border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; border-radius: 8px; display: flex; align-items: center;">
+                    <div class="icon-placeholder provider-icon">👤</div>
+                    <div style="flex-grow: 1;">
+                        <h4>Super Polish a Car - UAQ</h4>
+                        <p style="font-size: 0.9em;">Mr. Bubbles ⭐️ 4.28</p>
+                    </div>
+                    <button style="background-color: #007BFF; color: white; padding: 10px 20px; border: none; border-radius: 6px;" onclick="showScreen('checkout')">Order Now</button>
+                </div>
+            </main>
+        </div>
+        
+        <div id="checkout" class="app-screen" style="overflow-y: scroll;">
+            <header>
+                <span class="back-arrow" onclick="showScreen('service-providers')">&larr;</span>
+                <h3 style="margin: 0; flex-grow: 1; text-align: center;">Check Out</h3>
+                <span></span>
+            </header>
+
+            <main style="padding: 20px;">
+                <h4 style="border-bottom: 1px solid #eee; padding-bottom: 5px;">Address (Home)</h4>
+                <p style="font-size: 0.9em; margin: 5px 0;">Sheikh Zayed Road DIFC, D11, Nada, Tami 2., 1305</p>
+                <p style="color: red; font-weight: bold;">Expected time of arrival: Today, 10:13 PM</p>
+                
+                <h4 style="border-bottom: 1px solid #eee; padding-bottom: 5px; margin-top: 20px;">Payment Summary</h4>
+                <div style="margin-top: 10px;">
+                    <div class="payment-line"><span>Sub Total</span><span>SAR 510.00</span></div>
+                    <div class="payment-line"><span>Service charge</span><span>SAR 5.00</span></div>
+                    <div class="payment-line" style="color: red;"><span>Wallet Adjustment</span><span>-SAR 50.00</span></div>
+                    <hr>
+                    <div class="payment-line" style="font-weight: bold; font-size: 1.1em;"><span>Total</span><span>SAR 465.00</span></div>
+                </div>
+            </main>
+
+            <footer style="padding: 20px;">
+                <button class="main-button" onclick="showScreen('login')">PLACE ORDER</button>
+            </footer>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. وظيفة التنقل بين الشاشات
+        function showScreen(screenId) {
+            const screens = document.querySelectorAll('.app-screen');
+            screens.forEach(screen => {
+                screen.classList.remove('active');
+            });
+            const activeScreen = document.getElementById(screenId);
+            if (activeScreen) {
+                activeScreen.classList.add('active');
+            }
+        }
+
+        // 2. وظيفة التبديل بين خيارات الغسيل
+        // هذه هي الدالة المسؤولة عن التحديد في الصفحة الثانية.
+        function selectWashType(selectedDiv) {
+            // إزالة التحديد من جميع الخيارات
+            const allOptions = document.querySelectorAll('.wash-options .option');
+            allOptions.forEach(option => {
+                option.classList.remove('selected');
+            });
+            // إضافة التحديد إلى الخيار الذي تم النقر عليه
+            selectedDiv.classList.add('selected');
+        }
+
+        // 3. وظيفة التحقق من تسجيل الدخول
+        function validateLogin() {
+            const usernameField = document.getElementById('username');
+            const passwordField = document.getElementById('password');
+            const errorMessage = document.getElementById('loginError');
+
+            const username = usernameField.value.trim();
+            const password = passwordField.value.trim();
+
+            if (username === '' || password === '') {
+                errorMessage.style.display = 'block';
+                if (username === '' && password !== '') {
+                    errorMessage.textContent = 'الرجاء إدخال اسم المستخدم.';
+                } else if (password === '' && username !== '') {
+                    errorMessage.textContent = 'الرجاء إدخال كلمة المرور.';
+                } else {
+                     errorMessage.textContent = 'الرجاء إدخال اسم المستخدم وكلمة المرور.';
+                }
+            } else {
+                errorMessage.style.display = 'none';
+                showScreen('wash-type');
+            }
+        }
+
+        // 4. وظيفة التحقق من تفاصيل العنوان
+        function validateAddressDetails() {
+            const mandatoryFields = [
+                document.getElementById('address-name'),
+                document.getElementById('address-phone'),
+                document.getElementById('address-street'),
+                document.getElementById('address-postal')
+            ];
+            const errorMessageElement = document.getElementById('addressError');
+            const termsChecked = document.getElementById('terms').checked;
+            
+            let allFieldsFilled = true;
+            
+            for (const field of mandatoryFields) {
+                if (field.value.trim() === '') {
+                    allFieldsFilled = false;
+                    break; 
+                }
+            }
+            
+            if (!allFieldsFilled || !termsChecked) {
+                errorMessageElement.style.display = 'block';
+                if (!termsChecked) {
+                    errorMessageElement.textContent = 'الرجاء الموافقة على الشروط والأحكام والمتابعة.';
+                } else {
+                     errorMessageElement.textContent = 'الرجاء إدخال جميع البيانات المطلوبة (الاسم، الهاتف، العنوان، الرمز البريدي).';
+                }
+            } else {
+                errorMessageElement.style.display = 'none';
+                showScreen('schedule-order');
+            }
+        }
+
+
+        // إظهار شاشة تسجيل الدخول عند تحميل الصفحة
+        window.onload = function() {
+            showScreen('login');
+        };
+    </script>
+</body>
+</html>
